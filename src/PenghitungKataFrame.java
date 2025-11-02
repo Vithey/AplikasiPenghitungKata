@@ -7,6 +7,16 @@
  *
  * @author User
  */
+import java.awt.Color; // Untuk warna highlight
+import javax.swing.text.DefaultHighlighter;
+import javax.swing.text.Highlighter;
+import javax.swing.text.JTextComponent;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import javax.swing.JFileChooser;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
 public class PenghitungKataFrame extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(PenghitungKataFrame.class.getName());
@@ -204,6 +214,11 @@ public class PenghitungKataFrame extends javax.swing.JFrame {
         );
 
         btnSimpan.setText("Simpan ke File");
+        btnSimpan.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSimpanActionPerformed(evt);
+            }
+        });
 
         btnKeluar.setText("Keluar");
         btnKeluar.addActionListener(new java.awt.event.ActionListener() {
@@ -251,7 +266,46 @@ public class PenghitungKataFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_btnKeluarActionPerformed
 
     private void btnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCariActionPerformed
+    String teks = txtAreaKata.getText();
+    String kataKunci = txtCari.getText();
+    
+    Highlighter highlighter = txtAreaKata.getHighlighter();
+    highlighter.removeAllHighlights();
 
+
+    if (kataKunci.isEmpty()) {
+        lblCari.setText("Warning : Masukkan kata kunci.");
+        return;
+    }
+
+    Highlighter.HighlightPainter painter = 
+            new DefaultHighlighter.DefaultHighlightPainter(Color.YELLOW);
+
+    String teksLower = teks.toLowerCase();
+    String kataKunciLower = kataKunci.toLowerCase();
+    
+    int index = -1;
+    int hitungan = 0;
+    
+    index = teksLower.indexOf(kataKunciLower, 0); 
+    
+    while (index != -1) {
+
+        try {
+            hitungan++;
+
+            int start = index;
+            int end = index + kataKunci.length();
+            
+            highlighter.addHighlight(start, end, painter);
+            
+            index = teksLower.indexOf(kataKunciLower, end); 
+            
+        } catch (javax.swing.text.BadLocationException e) {
+            e.printStackTrace();
+        }
+    }
+    lblCari.setText(String.valueOf(hitungan));
     }//GEN-LAST:event_btnCariActionPerformed
 
     private void btnBersihActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBersihActionPerformed
@@ -270,9 +324,86 @@ public class PenghitungKataFrame extends javax.swing.JFrame {
     if (hasil == javax.swing.JOptionPane.YES_OPTION) {
         txtAreaKata.setText("");
         hitungTeks(); 
-        tampilkanHasil(); 
+        tampilkanHasil();
+        txtAreaKata.getHighlighter().removeAllHighlights();
+        lblCari.setText(""); 
+        txtCari.setText("");
     }
     }//GEN-LAST:event_btnBersihActionPerformed
+
+    private void btnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSimpanActionPerformed
+        String teksUntukDisimpan = txtAreaKata.getText();
+
+    // 2. Cek apakah ada sesuatu untuk disimpan
+    if (teksUntukDisimpan.isEmpty()) {
+        javax.swing.JOptionPane.showMessageDialog(this, 
+                "Tidak ada teks untuk disimpan.", 
+                "Informasi", 
+                javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        return; // Hentikan proses
+    }
+
+    // 3. Buat JFileChooser
+    JFileChooser fileChooser = new JFileChooser();
+    fileChooser.setDialogTitle("Simpan Teks dan Hasil Perhitungan");
+
+    // 4. Set filter agar default-nya adalah file .txt
+    FileNameExtensionFilter filter = new FileNameExtensionFilter("Text Files (*.txt)", "txt");
+    fileChooser.setFileFilter(filter);
+    
+    // 5. Tampilkan dialog "Simpan"
+    int pilihanUser = fileChooser.showSaveDialog(this);
+
+    // 6. Cek apakah pengguna menekan tombol "Simpan" (bukan "Cancel")
+    if (pilihanUser == JFileChooser.APPROVE_OPTION) {
+        // 7. Dapatkan file yang dipilih pengguna
+        File fileUntukDisimpan = fileChooser.getSelectedFile();
+
+        // 8. (PENTING) Pastikan file memiliki ekstensi .txt
+        String path = fileUntukDisimpan.getAbsolutePath();
+        if (!path.toLowerCase().endsWith(".txt")) {
+            fileUntukDisimpan = new File(path + ".txt");
+        }
+
+        // 9. Gunakan FileWriter untuk menulis ke file
+        // Kita gunakan 'try-with-resources' agar file otomatis ditutup
+        try (FileWriter writer = new FileWriter(fileUntukDisimpan)) {
+            
+            // --- A. Tulis Teks Utama ---
+            writer.write("--- TEKS ASLI ---");
+            writer.write(System.lineSeparator()); // Baris baru
+            writer.write(teksUntukDisimpan);
+            writer.write(System.lineSeparator());
+            writer.write(System.lineSeparator());
+
+            // --- B. Tulis Hasil Perhitungan (dari Cache) ---
+            writer.write("--- HASIL PERHITUNGAN ---");
+            writer.write(System.lineSeparator());
+            hitungTeks(); 
+            writer.write("Jumlah Kata: " + cacheJumlahKata);
+            writer.write(System.lineSeparator());
+            writer.write("Jumlah Karakter: " + cacheJumlahKarakter);
+            writer.write(System.lineSeparator());
+            writer.write("Jumlah Kalimat: " + cacheJumlahKalimat);
+            writer.write(System.lineSeparator());
+            writer.write("Jumlah Paragraf: " + cacheJumlahParagraf);
+            writer.write(System.lineSeparator());
+
+            // 10. Beri notifikasi sukses
+            javax.swing.JOptionPane.showMessageDialog(this, 
+                    "File berhasil disimpan di:\n" + fileUntukDisimpan.getAbsolutePath(), 
+                    "Sukses", 
+                    javax.swing.JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (IOException e) {
+            // 11. Tangani jika terjadi error saat menulis file
+            javax.swing.JOptionPane.showMessageDialog(this, 
+                    "Terjadi error saat menyimpan file: " + e.getMessage(), 
+                    "Error", 
+                    javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    }//GEN-LAST:event_btnSimpanActionPerformed
 
     /**
      * @param args the command line arguments
